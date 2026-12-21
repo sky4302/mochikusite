@@ -1,26 +1,42 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F1F5F9" />
+    <script>
+      // Set the first paint before the stylesheet and React load.
+      const root = document.documentElement;
+      let preference = 'system';
+      try {
+        const saved = localStorage.getItem('mochiku-theme');
+        if (saved === 'dark' || saved === 'light') preference = saved;
+      } catch { /* Storage can be disabled. */ }
+      const dark = preference === 'dark' ||
+        (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      root.dataset.theme = preference;
+      root.dataset.scheme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name=theme-color]').content = dark ? '#0D1117' : '#F1F5F9';
+    </script>
+    <link rel="preload" href="/src/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/png" href="/media/mochiku.png" />
     <link rel="apple-touch-icon" href="/media/mochiku.png" />
     <title>Mochiku (餅ク) — OLED Manga Reader for Android</title>
     <meta
       name="description"
-      content="Mochiku is a community fork of Komikku featuring a taste-matched Library Spotlight, 8-slide Story Recap, 3D Reader Passport, and offline Panel Studios on a pure OLED black canvas."
+      content="Try Mochiku for Android with six interactive demos, including Library Spotlight, a nine-slide Story Recap, the 3D Reader Passport and two creative studios."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Mochiku (餅ク) — OLED Manga Reader for Android" />
     <meta
       property="og:description"
-      content="Taste-matched Library Spotlight, 8-slide Story Recap, 3D Reader Passport & Stamps, and offline creative export studios. Open-source under Apache-2.0."
+      content="Try Library Spotlight, the nine-slide Story Recap, a 3D Reader Passport and two creative studios. Open-source under Apache-2.0."
     />
     <meta property="og:image" content="/media/banners/banner_01_spotlight.png" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="bg-black text-[#fcfdff] antialiased selection:bg-[#fcfdff] selection:text-black">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

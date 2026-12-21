@@ -1,0 +1,96 @@
+.dotted {
+  background: radial-gradient(color-mix(in srgb, var(--fg) 16%, transparent) 1px, transparent 1.3px) center / 24px 24px, var(--bg);
+}
+.passport-head { padding: 12px 16px 32px; border-radius: 0 0 30px 30px; background-color: var(--low); }
+.passport-head .app-head { padding: 0; margin-bottom: 11px; }
+.passport-head .app-head > span { font-size: 20px; overflow-wrap: anywhere; line-height: 1.15; }
+.passport-head .app-head small { display: block; font: 12px var(--font-mono); color: var(--dim); margin-top: 3px; }
+.edit-profile { font-size: 12px; border-radius: 23px; border: 1px solid var(--line); padding: 0 12px; }
+.passport-stage { display: grid; place-items: center; perspective: 1100px; }
+.passport-stage.turned { position: absolute; inset: 0; z-index: 3; padding: 16px; }
+.passport-stage.turned::before { content: "MOCHIKU"; position: absolute; right: 0; writing-mode: vertical-rl; font: bold 118px/1 Arial, sans-serif; letter-spacing: 10px; opacity: .08; }
+.back-close { position: absolute; top: 16px; right: 13px; padding: 12px; }
+.passport-card {
+  width: 100%;
+  aspect-ratio: 1.89;
+  position: relative;
+  transform-style: preserve-3d;
+  font: 10px/1.35 var(--font-mono);
+  color: var(--dim);
+}
+@property --flip-progress {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: false;
+}
+.turned .passport-card {
+  --flip-progress: 1;
+  transform: rotateY(calc(var(--flip-progress) * 180deg)) scale(calc(1 + sin(var(--flip-progress) * 180deg) * .05));
+  animation: passport-flip 950ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes passport-flip {
+  from { --flip-progress: 0; }
+  to { --flip-progress: 1; }
+}
+.passport-front, .passport-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--high);
+  overflow: hidden;
+}
+.device .card-flip { width: 100%; height: 100%; flex-direction: column; align-items: start; padding: 16px 47px 14px 17px; justify-content: space-between; }
+.card-pencil { position: absolute; top: 4px; left: 157px; width: 38px; height: 38px; }
+.card-owner { display: flex; text-align: left; align-items: center; gap: 12px; margin-bottom: 14px; }
+.reader-avatar { width: 76px; height: 76px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; object-position: center 27%; }
+.card-owner strong { display: block; margin-block: 6px; color: var(--fg); font: bold 15px Arial, sans-serif; }
+.card-owner small { font: 12px Arial, sans-serif; }
+.card-spine { position: absolute; inset: 0 0 0 auto; width: 36px; display: grid; place-items: center; writing-mode: vertical-rl; background: var(--highest); font-size: 10px; }
+.stamp-line { position: absolute; right: 47px; bottom: 11px; display: flex; }
+.stamp-line span { margin-left: -6px; width: 47px; height: 47px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 6px; letter-spacing: -.15px; max-width: 47px; border-radius: 50%; color: var(--fg); background: var(--high); border: 1px solid; outline: 1px solid; outline-offset: -4px; transform: rotate(-12deg); }
+.stamp-line span:nth-child(2) { transform: rotate(9deg); }
+.stamp-line span:nth-child(3) { transform: rotate(-5deg); }
+.device .passport-back { transform: rotateY(180deg); flex-direction: column; gap: 9px; padding: 21px 57px 18px 21px; white-space: pre; font-size: 11px; }
+.passport-back b { font-size: 12px; }
+.barcode { position: relative; width: 100%; border-radius: 8px; padding: 9px; color: #e0e0e0; background: black; }
+.barcode svg { width: 100%; height: 74px; }
+[data-face=scan] .barcode::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #52ff7a;
+  border-radius: inherit;
+  mask: conic-gradient(from 90deg at 13px 13px, transparent 25%, black 0) 0 0 / calc(100% - 13px) calc(100% - 13px);
+}
+.barcode i { position: absolute; inset: 0 0 auto; height: 2px; background: #52ff7a; box-shadow: 0 0 14px 3px #52ff7a; animation: scan 1050ms ease-in-out forwards; }
+@keyframes scan { to { transform: translateY(90px); } }
+[data-face=verified] :is(.barcode, .passport-back > :not(.card-spine)), [data-face=scan] .passport-back b { color: #52ff7a; }
+.device[data-light=true] .passport-card:is([data-face=verified], [data-face=scan]) .passport-back { background: #18181a; }
+.barcode strong {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 8px;
+  background: #0a2412;
+  color: #52ff7a;
+  border: 2px solid;
+  padding: 4px 14px;
+  font-size: 18px;
+  animation: verify 285ms cubic-bezier(.17,.86,.31,1.4) both;
+}
+@keyframes verify {
+  from { opacity: 0; transform: translate(-50%,-50%) rotate(-6deg) scale(2); }
+  to { opacity: 1; transform: translate(-50%,-50%) rotate(-6deg); }
+}
+.profile-links { padding: 16px; display: grid; gap: 10px; }
+.device .profile-links button { text-align: left; justify-content: start; gap: 14px; min-height: 64px; border-radius: 20px; background: var(--low); border: 1px solid var(--hair); padding: 15px 17px; font-weight: bold; font-size: 15px; }
+.profile-links button:first-child { margin-bottom: 10px; font-size: 12px; }
+.profile-links span { flex: 1; font-size: 21px; font-weight: 500; }
+.profile-links small { display: block; color: var(--dim); font-size: 12px; }
+.profile-edit { position: absolute; inset: 0; z-index: 4; background: var(--bg); padding: 10px 24px; }
+.profile-edit .app-head { padding: 0; font-size: 19px; }
+.profile-edit label { display: flex; align-items: center; justify-content: space-between; min-height: 47px; }
+.profile-edit > span { display: block; margin: 24px 0 10px; color: var(--dim); }
+.profile-edit .solid { width: 100%; margin-top: 20px; }

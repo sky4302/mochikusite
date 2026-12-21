@@ -1,111 +1,94 @@
-import { motion } from 'motion/react';
-import { AndroidLogo, ArrowUpRight, DownloadSimple } from '@phosphor-icons/react';
-import { GITHUB_REPO_URL, type ReleasePayload } from '../shared/releaseTypes.ts';
+import { useEffect, useRef, useState } from 'react';
+import { AndroidLogo, DownloadSimple, BookOpen } from '@phosphor-icons/react';
+import { startReaderMotion } from '../readerMotion.ts';
+import reader from '../reader.webp';
 import { formatCount } from '../hooks/useLatestRelease.ts';
+import type { ReleasePayload } from '../shared/releaseTypes.ts';
 
 interface HeroProps {
   release: ReleasePayload;
   loading: boolean;
 }
 
-export function Hero({ release, loading }: HeroProps) {
-  const downloadsLabel = formatCount(release.totalDownloads);
+function ReaderPortrait() {
+  const layer = useRef<HTMLDivElement>(null);
+  const source = useRef<HTMLImageElement>(null);
+  const paper = useRef<HTMLCanvasElement>(null);
+  const highlights = useRef<HTMLCanvasElement>(null);
+  const moving = useRef<HTMLCanvasElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => startReaderMotion(
+    layer.current!, source.current!, paper.current!, highlights.current!, moving.current!,
+  ), []);
 
   return (
-    <section id="top" className="relative min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black">
-      <div className="mochiku-dot-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-
-      <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-4 pt-12 pb-16 sm:px-6 md:pt-20 md:pb-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col items-start lg:col-span-7"
-        >
-          <div className="hairline-elevated mb-6 inline-flex flex-wrap items-center gap-2.5 rounded-full px-3 py-1.5 text-xs text-white/85">
-            <span className="h-2 w-2 rounded-full bg-[#11ff99]" aria-hidden="true" />
-            {loading ? (
-              <span className="inline-block h-3.5 w-32 animate-pulse rounded bg-white/10" aria-label="Checking latest release" />
-            ) : (
-              <>
-                <span className="font-mono tabular-nums">{release.tag}</span>
-                <span className="text-white/30" aria-hidden="true">/</span>
-                <span className="inline-flex items-center gap-1 text-[#a1a4a5]">
-                  <AndroidLogo size={14} weight="regular" aria-hidden="true" />
-                  Android 8.0+
-                </span>
-                {downloadsLabel ? (
-                  <>
-                    <span className="text-white/30" aria-hidden="true">/</span>
-                    <span className="font-mono tabular-nums text-[#a1a4a5]">
-                      {downloadsLabel} installs
-                    </span>
-                  </>
-                ) : null}
-              </>
-            )}
-          </div>
-
-          <h1 className="font-display text-[42px] font-medium leading-[1.02] tracking-[-0.04em] text-[#fcfdff] sm:text-[56px] lg:text-[64px]">
-            Manga reading,
-            <br />
-            distilled to pure OLED.
-          </h1>
-
-          <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-white/75 sm:text-lg">
-            Community fork of Komikku uniting taste-matched Library Spotlight, 8-slide Story
-            Recap, 3D Reader Passport, and offline Panel Studios.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-5">
-            <a
-              href="#download"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#fcfdff] px-5 text-sm font-medium text-black whitespace-nowrap transition-all duration-200 hover:bg-[#f1f7fe] active:scale-[0.98]"
-            >
-              <DownloadSimple size={17} weight="bold" aria-hidden="true" />
-              <span>Download APK</span>
-            </a>
-
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-medium tracking-[0.01em] text-white/75 transition-colors duration-200 hover:text-[#fcfdff]"
-            >
-              <span>Explore source on GitHub</span>
-              <ArrowUpRight
-                size={15}
-                className="translate-y-[0.5px] text-[#888e90] transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] group-hover:text-[#fcfdff]"
-                aria-hidden="true"
-              />
-            </a>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="flex justify-center lg:col-span-5 lg:justify-end"
-        >
-          <div className="hairline-card spotlight-surface relative w-fit max-w-full rounded-2xl p-2.5">
-            <div className="mx-auto aspect-[680/1388] h-[min(66dvh,590px)] max-w-full overflow-hidden rounded-xl border border-white/[0.06] bg-black">
-              <img
-                src="/media/showcase/01_library_spotlight.png"
-                alt="Mochiku Library Spotlight interface featuring taste-matched picks, Continue Reading bar, and Haze capsule navigation"
-                width={680}
-                height={1388}
-                fetchPriority="high"
-                className="block h-full w-full object-contain"
-              />
-            </div>
-            <div className="mt-2.5 flex items-center justify-between gap-4 px-1.5 pb-0.5 text-[11px] text-[#888e90]">
-              <span className="font-mono tabular-nums whitespace-nowrap">01 / SPOTLIGHT</span>
-              <span className="truncate">Placeholder covers</span>
-            </div>
-          </div>
-        </motion.div>
+    <div className="portrait">
+      <div ref={layer} className={paused ? 'portrait-art paused' : 'portrait-art'}>
+        <img ref={source} src={reader} width={1254} height={1254} alt="A manga reader looking down at her phone under a gold sun"
+          fetchPriority="high" draggable={false} />
+        {/* Keep the paper highlights in the portrait while letting the dark sky show through.
+            Coordinates refer to the original square illustration, in pixels. */}
+        <svg width="0" height="0" aria-hidden="true">
+          <defs>
+            <clipPath id="portrait-ink" clipPathUnits="objectBoundingBox">
+              <circle transform="scale(0.000797448)" cx="476" cy="399" r="336" />
+              <path transform="scale(0.000797448)" d="M289 525 L301 670 L376 699 L390 721 Q407 728 412 738 Q433 791 467 761 L496 740 L499 747 L506 771
+                  L520 788 L564 813 L552 822 L525 834 L477 837 Q414 842 395 848 L373 890 Q311 914 276 983
+                  L267 1059 L257 1083 L202 1124 L202 1082 L209 1044 Q248 1039 238 1029 L233 1025 L224 1023
+                  L229 1006 Q267 984 233 979 L221 979 L212 962 Q229 936 200 936 L187 936 L93 778 Q86 766 69 771
+                  L28 790 Q13 796 21 810 L74 904 L47 924 Q40 931 45 943 L54 981 L55 1001 Q48 1041 74 1051
+                  Q72 1061 95 1083 L127 1131 Q71 1169 81 1196 L62 1254 L977 1254 L1001 1160 Q962 1071 931 1006
+                  Q924 953 873 911 L870 889 L846 878 L851 798 Q849 783 788 784 L766 783 L733 721 L663 521 L607 381 Z" />
+            </clipPath>
+          </defs>
+        </svg>
+        <img className="portrait-light" src={reader} alt="" aria-hidden="true" draggable={false} />
+        <canvas ref={paper} className="portrait-paper" aria-hidden="true" />
+        <canvas ref={highlights} className="portrait-light" aria-hidden="true" />
+        <canvas ref={moving} aria-hidden="true" />
       </div>
+      <button type="button" className="icon-btn portrait-control" onClick={() => setPaused(!paused)}
+        aria-label={paused ? 'Play animation' : 'Pause animation'}>
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d={paused ? 'M5 2L18 10 5 18Z' : 'M5 3h3v14H5zm7 0h3v14h-3z'} />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+export function Hero({ release, loading }: HeroProps) {
+  const downloads = formatCount(release.totalDownloads);
+
+  return (
+    <section id="top" className="hero" aria-labelledby="intro-title">
+      <div className="wrap hero-layout">
+        <div className="hero-copy">
+          <p className="kicker">
+            <AndroidLogo size={20} weight="fill" aria-hidden="true" />
+            Open-source manga reader
+          </p>
+          <h1 id="intro-title">Your manga,<br />your pace<span>.</span></h1>
+          <p className="lead">
+            Read offline, discover new series, and pick up right where you left off with Mochiku for Android.
+          </p>
+          <div className="hero-actions">
+            <a className="button primary" href="#download">
+              <DownloadSimple size={19} weight="bold" aria-hidden="true" /> Download APK
+            </a>
+            <a className="button secondary" href="#showcase">
+              <BookOpen size={19} aria-hidden="true" /> Try the app
+            </a>
+          </div>
+          <p className="meta version" aria-busy={loading}>
+            <span>{loading ? 'Mochiku' : release.tag}</span>
+            <span>Android 8.0+</span>
+            {downloads && <span>{downloads} downloads</span>}
+          </p>
+        </div>
+      </div>
+      <ReaderPortrait />
     </section>
   );
 }
