@@ -1,9 +1,10 @@
+import { ArrowUp } from '@phosphor-icons/react';
 import { ATTRIBUTION_LINKS } from '../data/showcaseItems.ts';
 import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from '../shared/releaseTypes.ts';
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/[0.06] bg-black py-16">
+    <footer className="border-t border-white/[0.06] bg-black pt-16 pb-14">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -32,7 +33,7 @@ export function Footer() {
                       href={link.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-[#a1a4a5] transition-colors hover:text-[#fcfdff]"
+                      className="text-xs text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
                     >
                       {link.name}
                     </a>
@@ -49,7 +50,7 @@ export function Footer() {
                     href={GITHUB_REPO_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-[#a1a4a5] transition-colors hover:text-[#fcfdff]"
+                    className="text-xs text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
                   >
                     Source Repository
                   </a>
@@ -59,7 +60,7 @@ export function Footer() {
                     href={GITHUB_RELEASES_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-[#a1a4a5] transition-colors hover:text-[#fcfdff]"
+                    className="text-xs text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
                   >
                     All Releases
                   </a>
@@ -69,7 +70,7 @@ export function Footer() {
                     href={`${GITHUB_REPO_URL}/issues`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-[#a1a4a5] transition-colors hover:text-[#fcfdff]"
+                    className="text-xs text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
                   >
                     Issue Tracker
                   </a>
@@ -79,7 +80,7 @@ export function Footer() {
                     href={`${GITHUB_REPO_URL}/blob/main/LICENSE`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-[#a1a4a5] transition-colors hover:text-[#fcfdff]"
+                    className="text-xs text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
                   >
                     Apache License 2.0
                   </a>
@@ -90,16 +91,25 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/[0.04] pt-8 text-xs text-[#888e90] sm:flex-row sm:items-center">
-          <span>Open-source fork of Komikku · Apache License 2.0</span>
-          <a
-            href={`${GITHUB_REPO_URL}/actions/workflows/build_apk.yml`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 text-[#a1a4a5] hover:text-[#fcfdff]"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#11ff99]" aria-hidden="true" />
-            <span>APK CI Pipeline</span>
-          </a>
+          <span>Open-source fork of Komikku · Zero site cookies or third-party trackers</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={`${GITHUB_REPO_URL}/actions/workflows/build_apk.yml`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#11ff99]" aria-hidden="true" />
+              <span>APK CI Pipeline</span>
+            </a>
+            <a
+              href="/#top"
+              className="inline-flex items-center gap-1 text-[#a1a4a5] transition-colors duration-200 hover:text-[#fcfdff]"
+            >
+              <span>Top</span>
+              <ArrowUp size={13} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </footer>
