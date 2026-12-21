@@ -40,7 +40,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <a href="#main-content" className="skip-link">Skip to main content</a>
-      <Navbar activeSection={active} />
+      <Navbar activeSection={active} homePath={isHome ? '' : '/'} />
       {isHome ? (
         <main id="main-content" tabIndex={-1}>
           <Hero release={release} loading={loading} />

@@ -6,6 +6,23 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#F1F5F9" />
     <script>
+      // Start at the hero on a fresh visit or reload, including old demo previews.
+      // Keep history navigation and direct links to the other sections intact.
+      const home = location.pathname === '/' || location.pathname === '/index.html';
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (home && navigation?.type !== 'back_forward') {
+        if (location.hash === '#showcase') {
+          history.replaceState(history.state, '', location.pathname + location.search);
+        }
+        if (!location.hash || location.hash === '#top') {
+          const previous = history.scrollRestoration;
+          history.scrollRestoration = 'manual';
+          addEventListener('pageshow', () => {
+            requestAnimationFrame(() => { history.scrollRestoration = previous; });
+          }, { once: true });
+        }
+      }
+
       // Set the first paint before the stylesheet and React load.
       const root = document.documentElement;
       let preference = 'system';

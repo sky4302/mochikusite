@@ -54,65 +54,94 @@ function prepareArtwork(source: HTMLImageElement, base: CanvasRenderingContext2D
   return sprites;
 }
 
-// Each separation follows a gap between ink strokes. Knots are spaced 75px
-// apart from x=805. The back locks hang lower and carry more inertia.
-const partings = [
-  [327, 306, 258, 204, 144, 105, 91],
-  [393, 389, 341, 277, 265, 249, 242],
-  [459, 453, 453, 409, 381, 340, 308],
-  [569, 574, 551, 502, 482, 476, 466],
-  [662, 657, 626, 577, 558, 571, 576],
-  [751, 751, 752, 724, 729, 768, 766],
-  [887, 882, 891, 879, 851, 847, 841],
-];
+// Protect the reader's white clothing and face. Outside this outline, the
+// white of the paper may be sky between strands or a highlight inside a lock.
+const silhouette = `M289 525 L301 670 L376 699 L390 721 Q407 728 412 738 Q433 791 467 761 L496 740 L499 747 L506 771
+  L520 788 L564 813 L552 822 L525 834 L477 837 Q414 842 395 848 L373 890 Q311 914 276 983
+  L267 1059 L257 1083 L202 1124 L202 1082 L209 1044 Q248 1039 238 1029 L233 1025 L224 1023
+  L229 1006 Q267 984 233 979 L221 979 L212 962 Q229 936 200 936 L187 936 L93 778 Q86 766 69 771
+  L28 790 Q13 796 21 810 L74 904 L47 924 Q40 931 45 943 L54 981 L55 1001 Q48 1041 74 1051
+  Q72 1061 95 1083 L127 1131 Q71 1169 81 1196 L62 1254 L977 1254 L1001 1160 Q962 1071 931 1006
+  Q924 953 873 911 L870 889 L846 878 L851 798 Q849 783 788 784 L766 783 L733 721 L663 521 L607 381 Z`;
+
+function liftPaper(ctx: CanvasRenderingContext2D) {
+  const pixels = ctx.getImageData(0, 0, SIZE, SIZE);
+  const data = pixels.data;
+  const mask = surface(SIZE, SIZE);
+  // The soft center protects the forehead and face. The gold ink itself
+  // defines the sun's rim, so no circular edge can run through the hair.
+  const fade = mask.createRadialGradient(474, 400, 230, 474, 400, 332);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(1, 'transparent');
+  mask.fillStyle = fade;
+  mask.fillRect(0, 0, SIZE, SIZE);
+  mask.fillStyle = '#fff';
+  mask.fill(new Path2D(silhouette));
+  const foreground = mask.getImageData(0, 0, SIZE, SIZE).data;
+
+  // A summed-area table makes the local ink coverage a constant-time lookup.
+  // Only prepare it on load, never in the animation loop.
+  const stride = SIZE + 1;
+  const radius = 16;
+  const ink = new Uint32Array(stride * stride);
+  for (let y = 0; y < SIZE; y++) {
+    let row = 0;
+    for (let x = 0; x < SIZE; x++) {
+      const p = (y * SIZE + x) * 4;
+      const i = y * stride + x + 1;
+      if (data[p + 1] < 90) row++;
+      ink[i + stride] = ink[i] + row;
+    }
+  }
+
+  for (let y = 0; y < SIZE; y++) {
+    const top = Math.max(0, y - radius) * stride;
+    const bottom = Math.min(SIZE, y + radius + 1) * stride;
+    for (let x = 0; x < SIZE; x++) {
+      const p = (y * SIZE + x) * 4;
+      if (foreground[p + 3] === 255) continue;
+      const left = Math.max(0, x - radius);
+      const right = Math.min(SIZE, x + radius + 1);
+      const dark = ink[bottom + right] - ink[bottom + left] - ink[top + right] + ink[top + left];
+      const density = dark / ((right - left) * ((bottom - top) / stride));
+      const shine = clamp((density - 0.5) / 0.24);
+      const gold = clamp((data[p] - data[p + 2] - 5) / 28);
+      const keep = Math.max(shine, gold, foreground[p + 3] / 255);
+      const alpha = keep + (1 - keep) * clamp((249 - data[p + 1]) / 237);
+      data[p + 3] = alpha * 255;
+      // Remove the white matte from partially transparent strokes.
+      if (alpha > 0 && alpha < 1) {
+        for (let c = p; c < p + 3; c++) data[c] = 254 - (254 - data[c]) / alpha;
+      }
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+// Keep the ink continuous across crossing strands. The tips bend together
+// along a chain of flexible sections, while fine flyaways move independently.
 const startX = 805;
 const width = SIZE - startX;
 
-function prepareLocks(base: CanvasRenderingContext2D) {
+function prepareHair(base: CanvasRenderingContext2D) {
   const pixels = base.getImageData(startX, 0, width, SIZE);
-  const rgba = pixels.data;
-  const locks = [310, 360, 430, 504, 602, 713, 805, 927].map((pivotY, i) => {
-    const top = i ? Math.min(...partings[i - 1]) - 1 : 0;
-    const bottom = i < partings.length ? Math.max(...partings[i]) + 1 : SIZE;
-    const ctx = surface(width, bottom - top);
-    return { ctx, top, pivotY, pixels: ctx.createImageData(width, bottom - top) };
-  });
-
-  for (let x = 0; x < width; x++) {
-    const knot = Math.floor(x / 75);
-    const t = (x % 75) / 75;
-    const splits = partings.map(row => row[knot] * (1 - t) + row[knot + 1] * t);
-    let layer = 0;
-    for (let y = 0; y < SIZE; y++) {
-      if (y >= splits[layer]) layer++;
-      // The shoulder, collar and the roots never move.
-      const anchor = Math.min(1005, startX + Math.max(0, y - 690) * 0.64);
-      const weight = clamp((startX + x - anchor) / 58);
-      if (weight === 0) continue;
-      const src = (y * width + x) * 4;
-      const lock = locks[layer];
-      const dst = ((y - lock.top) * width + x) * 4;
-      const color = lock.pixels.data;
-      const alpha = clamp((249 - rgba[src + 1]) / 237);
-      color[dst] = 11;
-      color[dst + 1] = 11;
-      color[dst + 2] = 15;
-      // Overlap solid ink at the roots. Fading both layers at the same
-      // location would reveal the white paper through a dark lock.
-      color[dst + 3] = 255 * alpha * clamp(2 * weight);
-      const erase = clamp(2 * weight - 1);
-      for (let c = 0; c < 3; c++) rgba[src + c] += erase * (254 - rgba[src + c]);
+  const hair = surface(width, SIZE);
+  const layer = hair.createImageData(width, SIZE);
+  layer.data.set(pixels.data);
+  for (let y = 0; y < SIZE; y++) {
+    const root = Math.min(200, Math.max(0, y - 690) * 0.64);
+    for (let x = 0; x < width; x++) {
+      const alpha = (y * width + x) * 4 + 3;
+      // Keep the collar and the roots still, overlapping the moving ink.
+      const blend = (x - root) / 36;
+      layer.data[alpha] *= clamp(blend);
+      pixels.data[alpha] *= 1 - clamp(blend - 1);
     }
   }
   base.putImageData(pixels, startX, 0);
-  return locks.map(({ ctx, pixels, top, pivotY }) => {
-    ctx.putImageData(pixels, 0, 0);
-    return {
-      drawing: ctx.canvas, top, pivotY,
-      pivotX: Math.max(startX, startX + (pivotY - 690) * 0.64),
-      angle: 0, velocity: 0,
-    };
-  });
+  hair.putImageData(layer, 0, 0);
+  const bends = Array.from({ length: 8 }, () => ({ slope: 0, speed: 0 }));
+  return { drawing: hair.canvas, bends };
 }
 
 function breeze(time: number) {
@@ -120,27 +149,31 @@ function breeze(time: number) {
     + 0.23 * Math.sin(time * 0.63 - 0.2);
 }
 
-type Lock = ReturnType<typeof prepareLocks>[number];
+type Hair = ReturnType<typeof prepareHair>;
 
-function paintHair(ctx: CanvasRenderingContext2D, locks: Lock[], time: number, dt: number) {
+function paintHair(ctx: CanvasRenderingContext2D, hair: Hair, time: number, dt: number) {
   const wind = breeze(time);
-  for (let i = locks.length - 1; i >= 0; i--) {
-    const lock = locks[i];
-    // A damped hinge keeps the light outer tips responsive. Delay each row
-    // slightly so the breeze passes through the hair from top to bottom.
-    const lag = time - i * 0.108;
-    const flutter = Math.sin(3.2 * lag + i * 1.7);
-    const target = (0.068 - 0.003 * i) * (breeze(lag) + 0.15 * flutter);
-    const stiffness = 64 - i * 4;
-    lock.velocity += ((target - lock.angle) * stiffness - 1.55 * Math.sqrt(stiffness) * lock.velocity) * dt;
-    lock.angle += lock.velocity * dt;
+  const density = ctx.canvas.width / SIZE;
+  let left = Math.ceil(startX * density) / density;
+  let lift = 0;
+  for (const [i, bend] of hair.bends.entries()) {
+    const t = (i + 1) / hair.bends.length;
+    const lag = time - t * 0.74;
+    const target = t * (0.115 * breeze(lag) + 0.014 * Math.sin(lag * 3.2));
+    const stiffness = 68 - t * 30;
+    bend.speed += ((target - bend.slope) * stiffness - 1.55 * Math.sqrt(stiffness) * bend.speed) * dt;
+    bend.slope += bend.speed * dt;
+
+    // Meet at the same device pixel and the same displacement at each joint.
+    const right = Math.round((startX + width * t) * density) / density;
+    const span = right - left;
     ctx.save();
-    ctx.translate(lock.pivotX, lock.pivotY);
-    ctx.rotate(lock.angle);
-    // Leave enough artwork past the right edge for the tips to lift.
-    ctx.scale(1.075, 1);
-    ctx.drawImage(lock.drawing, startX - lock.pivotX, lock.top - lock.pivotY);
+    ctx.translate(left, lift);
+    ctx.transform(1, bend.slope, 0, 1, 0, 0);
+    ctx.drawImage(hair.drawing, left - startX, 0, span, SIZE, 0, 0, span, SIZE);
     ctx.restore();
+    lift += span * bend.slope;
+    left = right;
   }
 
   // Fine flyaways trail behind the heavier ink shapes. Only the ends lift.
@@ -211,61 +244,73 @@ export function startReaderMotion(
   portrait: HTMLDivElement,
   source: HTMLImageElement,
   baseCanvas: HTMLCanvasElement,
-  highlightCanvas: HTMLCanvasElement,
   motionCanvas: HTMLCanvasElement,
 ) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const base = baseCanvas.getContext('2d', { willReadFrequently: true });
-  const highlights = highlightCanvas.getContext('2d');
   const moving = motionCanvas.getContext('2d');
-  if (!base || !highlights || !moving) return;
+  if (!base || !moving) return;
 
-  let locks: Lock[] | undefined;
+  let hair: Hair | undefined;
   let sprites: HTMLCanvasElement[] = [];
   let visible = false;
   let frame = 0;
   let elapsed = 0;
   let last = 0;
 
+  function paintFrame(dt: number) {
+    if (!hair || !moving) return;
+    moving.clearRect(0, 0, SIZE, SIZE);
+    paintHair(moving, hair, elapsed, dt);
+    paintLeaves(moving, sprites, elapsed);
+  }
+
   function draw(now: number) {
-    if (!locks || !moving) return;
+    if (!hair || !moving) return;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     elapsed += dt;
     last = now;
-    moving.clearRect(0, 0, SIZE, SIZE);
-    paintHair(moving, locks, elapsed, dt);
-    paintLeaves(moving, sprites, elapsed);
+    paintFrame(dt);
     frame = requestAnimationFrame(draw);
   }
 
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
+    if (document.hidden || !source.naturalWidth || !base || !moving) return;
+    if (!visible && portrait.dataset.ready) return;
     if (reduced.matches) {
-      delete portrait.dataset.animated;
+      if (portrait.dataset.ready !== 'still') {
+        moving.clearRect(0, 0, SIZE, SIZE);
+        baseCanvas.width = baseCanvas.height = SIZE;
+        base.drawImage(source, 0, 0, SIZE, SIZE);
+        liftPaper(base);
+        hair = undefined;
+        sprites = [];
+        delete portrait.dataset.animated;
+        portrait.dataset.ready = 'still';
+      }
       return;
     }
-    if (!visible || document.hidden || !source.naturalWidth || !base || !highlights) return;
-    if (!locks) {
+    if (!hair) {
       baseCanvas.width = baseCanvas.height = SIZE;
-      highlightCanvas.width = highlightCanvas.height = SIZE;
       sprites = prepareArtwork(source, base);
-      highlights.drawImage(baseCanvas, 0, 0);
-      locks = prepareLocks(base);
+      liftPaper(base);
+      hair = prepareHair(base);
+      paintFrame(0);
+      portrait.dataset.ready = 'moving';
+      portrait.dataset.animated = '';
     }
-    portrait.dataset.animated = '';
-    if (!portrait.classList.contains('paused')) frame = requestAnimationFrame(draw);
+    if (visible && !portrait.classList.contains('paused')) frame = requestAnimationFrame(draw);
   }
 
   const resize = new ResizeObserver(() => {
     const size = Math.min(SIZE, Math.ceil(motionCanvas.clientWidth * devicePixelRatio));
+    if (!size) return;
     if (motionCanvas.width === size && motionCanvas.height === size) return;
     motionCanvas.width = motionCanvas.height = size;
     moving.setTransform(size / SIZE, 0, 0, size / SIZE, 0, 0);
-    if (locks) {
-      paintHair(moving, locks, elapsed, 0);
-      paintLeaves(moving, sprites, elapsed);
-    }
+    paintFrame(0);
   });
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -287,5 +332,6 @@ export function startReaderMotion(
     document.removeEventListener('visibilitychange', sync);
     reduced.removeEventListener('change', sync);
     delete portrait.dataset.animated;
+    delete portrait.dataset.ready;
   };
 }

@@ -198,22 +198,15 @@ h3 { font-size: clamp(1.45rem, 2vw, 1.85rem); letter-spacing: -.035em; }
   width: 100%;
   height: 100%;
 }
-.portrait-art > img:first-child, .portrait-paper { mix-blend-mode: multiply; }
-/* Keep the original as the accessible and reduced-motion fallback. */
-.portrait-art[data-animated] > img { opacity: 0; }
-.portrait-art:not([data-animated]) > canvas { visibility: hidden; }
-.portrait-light { display: none; }
+.portrait-art[data-ready] > img { opacity: 0; }
+.portrait-art:not([data-ready]) > canvas { visibility: hidden; }
 :root[data-scheme="dark"] .portrait-art {
   mask-image: linear-gradient(to right, transparent, black 1.25%);
   background: radial-gradient(ellipse 83% 60% at 86% 49%,
     color-mix(in srgb, #e2bc73 76%, var(--canvas)),
     color-mix(in srgb, #e2bc73 36%, var(--canvas)) 49%, var(--canvas) 82%);
 }
-:root[data-scheme="dark"] .portrait-light {
-  display: block;
-  clip-path: url(#portrait-ink);
-  filter: brightness(.92);
-}
+:root[data-scheme="dark"] .portrait-paper { filter: brightness(.92); }
 .portrait-control {
   position: absolute;
   bottom: 1.5rem;

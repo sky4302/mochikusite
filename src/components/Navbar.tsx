@@ -14,7 +14,7 @@ const THEMES = [
 ] as const;
 type Theme = typeof THEMES[number]['id'];
 
-export function Navbar({ activeSection }: { activeSection: string }) {
+export function Navbar({ activeSection, homePath }: { activeSection: string; homePath: string }) {
   const [panel, setPanel] = useState<'nav' | 'theme' | null>(null);
   const [theme, setTheme] = useState<Theme>(() =>
     THEMES.find(({ id }) => id === document.documentElement.dataset.theme)?.id ?? 'system',
@@ -67,7 +67,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
   }
 
   const links = LINKS.map(([id, label]) => (
-    <a key={id} href={'/#' + id} onClick={() => setPanel(null)}
+    <a key={id} href={homePath + '#' + id} onClick={() => setPanel(null)}
       aria-current={activeSection === id ? 'location' : undefined}>
       {label}
     </a>
@@ -82,7 +82,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
   return (
     <header ref={header} className="masthead">
       <div className="wrap bar">
-        <a className="brand" href="/#top" aria-label="Mochiku home" onClick={() => setPanel(null)}>
+        <a className="brand" href={homePath + '#top'} aria-label="Mochiku home" onClick={() => setPanel(null)}>
           <img src="/media/mochiku.png" width="36" height="36" alt="" />
           Mochiku <span lang="ja">餅ク</span>
         </a>
@@ -103,7 +103,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
               ))}
             </div>
           </div>
-          <a className="button primary compact" href="/#download" onClick={() => setPanel(null)}
+          <a className="button primary compact" href={homePath + '#download'} onClick={() => setPanel(null)}
             aria-current={activeSection === 'download' ? 'location' : undefined}>
             <DownloadSimple size={17} aria-hidden="true" /> Download
           </a>
