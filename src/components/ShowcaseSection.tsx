@@ -8,7 +8,7 @@ import { StudiosBento } from './StudiosBento.tsx';
 
 const demos = {
   library: { icon: Books, image: screens.library, name: 'Library Spotlight', tip: 'Swipe through your picks, favorite a series or tap a cover to read.' },
-  passport: { icon: Barcode, image: screens.profile, name: '3D Reader Passport', tip: 'Flip the card, then tap the barcode to unlock your December recap.' },
+  passport: { icon: Barcode, image: screens.profile, name: '3D Reader Passport', tip: 'Tap the card to flip, scratch the foil, and verify to unlock your recap.' },
   story: { icon: ChartBar, image: screens.tempo, name: 'Story Recap', tip: 'Tap the right side to advance through nine slides. Tap the left to go back.' },
   receipt: { icon: Receipt, image: screens.receipt, name: 'Thermal Receipt', tip: 'Scroll down your receipt to see your most-read authors, titles and totals.' },
   grid: { icon: SquaresFour, image: screens.grid, name: '3×3 Grid Studio', tip: 'Drag a cover onto another or tap two covers to swap them. Save your top nine as a PNG.' },

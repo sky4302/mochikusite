@@ -26,9 +26,11 @@ export function DownloadSection({ release, loading }: DownloadSectionProps) {
             {downloads && <span>{downloads} downloads</span>}
             {release.source === 'fallback' && !loading && <span>Direct GitHub links</span>}
           </p>
-          <a className="text-action" href={release.htmlUrl} target="_blank" rel="noreferrer">
-            Release notes
-          </a>
+          {release.htmlUrl ? (
+            <a className="text-action" href={release.htmlUrl} target="_blank" rel="noreferrer">
+              Release notes <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
         </div>
         <div className="build-picker">
           <fieldset>
@@ -47,9 +49,11 @@ export function DownloadSection({ release, loading }: DownloadSectionProps) {
             <p className="meta">{selected.name}</p>
             <p>{selected.hint}</p>
           </div>
-          <a className="button primary" href={selected.url} aria-label={'Download ' + selected.name}>
-            <DownloadSimple size={19} weight="bold" aria-hidden="true" /> Download APK
-          </a>
+          {selected.url ? (
+            <a className="button primary" href={selected.url} aria-label={'Download ' + selected.name}>
+              <DownloadSimple size={19} weight="bold" aria-hidden="true" /> Download APK
+            </a>
+          ) : null}
         </div>
       </div>
     </section>

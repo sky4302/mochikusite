@@ -24,8 +24,10 @@ function ReaderPortrait() {
   return (
     <div className="portrait">
       <div ref={layer} className={paused ? 'portrait-art paused' : 'portrait-art'}>
-        <img ref={source} src={reader} width={1254} height={1254} alt="A manga reader looking down at her phone under a gold sun"
-          fetchPriority="high" draggable={false} />
+        {reader ? (
+          <img ref={source} src={reader} width={1254} height={1254} alt="A manga reader looking down at her phone under a gold sun"
+            loading="eager" decoding="sync" fetchPriority="high" draggable={false} />
+        ) : null}
         <canvas ref={paper} className="portrait-paper" aria-hidden="true" />
         <canvas ref={moving} aria-hidden="true" />
       </div>

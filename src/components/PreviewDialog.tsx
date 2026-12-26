@@ -35,7 +35,7 @@ export function PreviewDialog({ items, start, onClose }: PreviewProps) {
             <X size={22} />
           </button>
         </div>
-        <img key={src} src={src} alt={alt} />
+        {src ? <img key={src} src={src} alt={alt} /> : null}
         <div className="viewer-nav">
           <button className="icon-btn" aria-label="Previous image" onClick={() => move(-1)}>
             <CaretLeft size={20} />

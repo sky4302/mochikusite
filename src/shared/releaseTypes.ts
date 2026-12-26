@@ -75,8 +75,8 @@ export const FALLBACK_ASSETS: NormalizedApkAsset[] = [
 ];
 
 export const FALLBACK_PAYLOAD: ReleasePayload = {
-  tag: 'v1.15.1',
-  name: 'Mochiku v1.15.1',
+  tag: 'v1.15.2',
+  name: 'Mochiku v1.15.2',
   publishedAt: null,
   htmlUrl: `${GITHUB_RELEASES_URL}/latest`,
   totalDownloads: 0,

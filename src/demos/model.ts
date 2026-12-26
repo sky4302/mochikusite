@@ -1,13 +1,13 @@
 export const covers = [
-  { title: 'Starfall Horizon', src: '/media/art/cover_01_starfall.jpg', genre: 'Fantasy' },
-  { title: 'Ash & Clockwork', src: '/media/covers/clockwork.webp', genre: 'Adventure' },
-  { title: 'Glass Orchard', src: '/media/covers/orchard.webp', genre: 'Fantasy' },
-  { title: 'Velvet Eclipse', src: '/media/art/cover_04_velvet.jpg', genre: 'Mystery' },
-  { title: 'Neon Ronin', src: '/media/covers/ronin.webp', genre: 'Action' },
-  { title: 'Orbital Library', src: '/media/art/cover_06_orbital.jpg', genre: 'Sci-Fi' },
-  { title: 'Hearth & Ember', src: '/media/art/cover_07_hearth.jpg', genre: 'Fantasy' },
-  { title: 'Cloudspire Academy', src: '/media/art/cover_08_academy.jpg', genre: 'Adventure' },
-  { title: 'Crimson Bamboo', src: '/media/covers/bamboo.webp', genre: 'Action' },
+  { title: 'Starfall Horizon', src: '/media/art/cover_01_starfall.jpg', genre: 'Fantasy', chapters: 46 },
+  { title: 'Ash & Clockwork', src: '/media/covers/clockwork.webp', genre: 'Adventure', chapters: 36 },
+  { title: 'Glass Orchard', src: '/media/covers/orchard.webp', genre: 'Slice of Life', chapters: 23 },
+  { title: 'Velvet Eclipse', src: '/media/art/cover_04_velvet.jpg', genre: 'Mystery', chapters: 19 },
+  { title: 'Neon Ronin', src: '/media/covers/ronin.webp', genre: 'Action', chapters: 17 },
+  { title: 'Orbital Library', src: '/media/art/cover_06_orbital.jpg', genre: 'Sci-Fi', chapters: 14 },
+  { title: 'Hearth & Ember', src: '/media/art/cover_07_hearth.jpg', genre: 'Drama', chapters: 12 },
+  { title: 'Cloudspire Academy', src: '/media/art/cover_08_academy.jpg', genre: 'Fantasy', chapters: 11 },
+  { title: 'Crimson Bamboo', src: '/media/covers/bamboo.webp', genre: 'Action', chapters: 9 },
 ];
 
 export const panel = '/media/art/panel_01_lantern_shrine.jpg';

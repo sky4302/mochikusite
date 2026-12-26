@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Icon } from './Icon.tsx';
-import { covers, download, panel } from './model.ts';
+import { covers, download, panel, reads } from './model.ts';
 import { gridRects, overflow, paintGrid, paintPrint, panelRect, ratios, type Crop, type Ratio, type Rect } from './print.ts';
 
-const initialCrop = { zoom: 1, x: 0, y: 0 };
+const initialCrop: Crop = { zoom: 1, x: 0, y: 0, fillFrame: false };
 const initialOrder = covers.map((_, i) => i);
-const initialCaption = ['LANTERN SHRINE', 'K. Sato', 'Episode 1 (ch. 1) · P. 3'];
-const initialTitle = ['MY TOP 9 MANGA', 'READER'];
+const initialTitle = 'MY TOP 9 MANGA';
+const initialQuote = 'Even a quiet bridge remembers every step.';
 const square: Ratio = '1:1 Square';
 const feed: Ratio = '4:5 Feed';
 const story: Ratio = '9:16 Story';
@@ -18,7 +18,7 @@ function Choices<T extends string | number>({ label, options, value, change, tab
   return <div className={tabs ? 'editor-tabs' : 'editor-options'} role="group" aria-label={label}>
     {options.map((option, i) => {
       const current = (typeof value === 'string' ? option : i) as T;
-      return <button key={option} aria-pressed={value === current} onClick={() => change(current)}>{option}</button>;
+      return <button key={option} type="button" aria-pressed={value === current} onClick={() => change(current)}>{option}</button>;
     })}
   </div>;
 }
@@ -41,7 +41,14 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
   const [finish, setFinish] = useState(0);
   const [ratio, setRatio] = useState<Ratio>(grid ? square : feed);
   const [order, setOrder] = useState(initialOrder);
-  const [text, setText] = useState(grid ? initialTitle : initialCaption);
+  const [gridTitle, setGridTitle] = useState(initialTitle);
+  const [showRanks, setShowRanks] = useState(true);
+  const [roundedCorners, setRoundedCorners] = useState(false);
+  const [hideUsername, setHideUsername] = useState(false);
+  const [reorderMode, setReorderMode] = useState(false);
+  const [quote, setQuote] = useState(initialQuote);
+  const [hideChapter, setHideChapter] = useState(false);
+  const [chapter, setChapter] = useState(1);
   const [crop, setCrop] = useState<Crop>(initialCrop);
   const [selected, setSelected] = useState<number | null>(null);
   const [target, setTarget] = useState<number | null>(null);
@@ -51,9 +58,10 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
   const [notice, setNotice] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
   const gesture = useRef({ x: 0, y: 0, crop: initialCrop, moved: false });
+
   const height = ratios[ratio];
   const ready = images.length > 0;
-  const rect = panelRect(height, layout);
+  const rect = panelRect(height, layout, quote.trim().length > 0);
 
   useEffect(() => {
     let current = true;
@@ -69,14 +77,28 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
     if (!ctx || !ready) return;
     ctx.setTransform(3, 0, 0, 3, 0, 0);
     if (grid) {
-      const tiles = order.map(i => ({ title: covers[i].title, image: images[i] }));
-      paintGrid(ctx, height, ratio, layout, finish, tiles, text[0], text[1]);
-    } else paintPrint(ctx, height, layout, finish, images[0], crop, text);
-  }, [grid, height, ratio, layout, finish, images, order, crop, text, ready]);
+      const tiles = order.map(i => ({
+        title: covers[i].title,
+        author: reads[i]?.author ?? 'M. Ren',
+        image: images[i],
+      }));
+      paintGrid(ctx, height, ratio, layout, finish, tiles, gridTitle || initialTitle, 'READER', {
+        showRanks,
+        roundedCorners,
+        hideUsername,
+      });
+    } else {
+      paintPrint(ctx, height, layout, finish, images[0], crop, {
+        quote,
+        hideChapter,
+        chapter,
+      });
+    }
+  }, [grid, height, ratio, layout, finish, images, order, crop, gridTitle, showRanks, roundedCorners, hideUsername, quote, hideChapter, chapter, ready]);
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 3500);
+    const timer = window.setTimeout(() => setNotice(''), 3000);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -86,8 +108,15 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
     setRatio(grid ? square : feed);
     setTab(0);
     setSelected(null);
+    setReorderMode(false);
     setOrder(initialOrder);
-    setText(grid ? initialTitle : initialCaption);
+    setGridTitle(initialTitle);
+    setShowRanks(true);
+    setRoundedCorners(false);
+    setHideUsername(false);
+    setQuote(initialQuote);
+    setHideChapter(false);
+    setChapter(1);
     setCrop(initialCrop);
   }
 
@@ -114,8 +143,9 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
     const dy = e.clientY - gesture.current.y;
     const initial = gesture.current.crop;
     const scale = e.currentTarget.getBoundingClientRect().width / rect[2];
-    const edge = overflow(images[0], rect, initial.zoom);
-    setCrop({ ...initial,
+    const edge = overflow(images[0], rect, initial.zoom, initial.fillFrame);
+    setCrop({
+      ...initial,
       x: edge.x > 0.001 ? clamp(initial.x + dx / scale / edge.x) : 0,
       y: edge.y > 0.001 ? clamp(initial.y + dy / scale / edge.y) : 0,
     });
@@ -129,7 +159,7 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
       try {
         const files = [new File([blob], filename, { type: 'image/png' })];
         if (navigator.share && navigator.canShare?.({ files })) {
-          await navigator.share({ files, title: text[0] });
+          await navigator.share({ files, title: grid ? gridTitle : 'Lantern Shrine' });
           return;
         }
       } catch (error) {
@@ -142,17 +172,30 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
 
   return <div className="editor">
     <div className="app-head">
-      <button aria-label="Close studio" onClick={close}><Icon name="close" size={24} /></button>
+      <button type="button" aria-label="Close studio" onClick={close}><Icon name="close" size={22} /></button>
       <span>{grid ? 'Manga 3×3' : 'Panel Print'}</span>
-      <button aria-label="Reset studio" onClick={reset}><Icon name="refresh" /></button>
-      <button className="solid" disabled={!ready} onClick={() => output(false)}>Save</button>
+      {grid && (
+        <button type="button" aria-label="Swap cover positions" aria-pressed={reorderMode}
+          onClick={() => {
+            const next = !reorderMode;
+            setReorderMode(next);
+            setSelected(null);
+            if (next) setNotice('Tap two covers to swap positions');
+          }}>
+          <Icon name="swap" size={19} />
+        </button>
+      )}
+      <button type="button" aria-label="Reset studio" onClick={reset}><Icon name="refresh" size={19} /></button>
+      <button type="button" className="solid" disabled={!ready} onClick={() => output(false)}>Save</button>
     </div>
+
     <div className="editor-stage">
-      {!ready && (failed ? <button onClick={() => { setAttempt(attempt + 1); setFailed(false); }}>Retry artwork</button> : 'Loading artwork…')}
-      <div className="print-card" hidden={!ready} style={{ width: Math.min(350, (grid ? 430 : 399) * 360 / height) }}>
-        <canvas ref={canvas} width={1080} height={height * 3} role="img" aria-label={text.join(' · ')} />
+      {!ready && (failed ? <button type="button" onClick={() => { setAttempt(attempt + 1); setFailed(false); }}>Retry artwork</button> : 'Loading artwork…')}
+      <div className="print-card" hidden={!ready} style={{ width: Math.min(342, (grid ? 404 : 374) * 360 / height) }}>
+        <canvas ref={canvas} width={1080} height={height * 3} role="img"
+          aria-label={grid ? gridTitle : `Lantern Shrine · ${quote || 'Panel Print'}`} />
         {grid && gridRects(height, layout).map((tile, i) =>
-          <button key={i} style={bounds(tile, height)} data-slot={i} data-target={target === i}
+          <button key={i} type="button" style={bounds(tile, height)} data-slot={i} data-target={target === i}
             aria-label={'Slot ' + (i + 1) + ' · ' + covers[order[i]].title} aria-pressed={selected === i}
             onPointerDown={start} onPointerMove={e => {
               if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -176,12 +219,13 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
               if (selected === null) setSelected(i);
               else swap(selected, i);
             }} />)}
-        {!grid && ready && <button className="pan-area" style={bounds(rect, height)}
+        {!grid && ready && <button type="button" className="pan-area" style={bounds(rect, height)}
           aria-label="Pan print" onPointerDown={start} onPointerMove={pan}
           onKeyDown={e => {
             if (!e.key.startsWith('Arrow')) return;
             e.preventDefault();
-            setCrop({ ...crop,
+            setCrop({
+              ...crop,
               x: clamp(crop.x + (e.key === 'ArrowRight' ? 0.1 : e.key === 'ArrowLeft' ? -0.1 : 0)),
               y: clamp(crop.y + (e.key === 'ArrowDown' ? 0.1 : e.key === 'ArrowUp' ? -0.1 : 0)),
             });
@@ -189,6 +233,7 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
       </div>
       {notice && <span role="status" className="app-notice">{notice}</span>}
     </div>
+
     <div className="editor-controls">
       <Choices label="Studio controls" tabs options={grid ? ['Layout', 'Style', 'Title'] : ['Frame', 'Crop', 'Caption']}
         value={tab} change={setTab} />
@@ -196,23 +241,54 @@ export function Studio({ kind, close }: { kind: 'grid' | 'print'; close: () => v
         options={grid ? ['Classic 3×3', 'Archivist Index', 'Hero #1 + 8'] : ['Gallery Matte', 'Zine Editorial', 'Contact Sheet']}
         value={layout} change={setLayout} />}
       {tab === (grid ? 1 : 0) && <Choices label="Finish" value={finish} change={setFinish}
-        options={grid ? ['Dark Ink', 'Paper Cream', 'Cover Palette'] : ['Pure Ink', 'Warm Paper', 'Auto Tint']} />}
+        options={grid ? ['Ink Dark', 'Paper Cream', 'Cover Palette'] : ['Pure Ink', 'Warm Paper', 'Auto Tint']} />}
       {tab === 0 && <Choices<Ratio> label="Aspect" options={grid ? [square, feed, story] : [feed, square, story]}
         value={ratio} change={setRatio} />}
+
+      {grid && tab === 1 && <p className="crop-hint">Tap any two covers above to swap positions</p>}
+
+      {grid && tab === 2 && <>
+        <input className="studio-input" maxLength={28} placeholder="Poster heading…" aria-label="Poster heading"
+          value={gridTitle} onChange={e => setGridTitle(e.target.value)} />
+        <div className="editor-options">
+          <button type="button" aria-pressed={showRanks} onClick={() => setShowRanks(v => !v)}>Ranks 1–9</button>
+          <button type="button" aria-pressed={roundedCorners} onClick={() => setRoundedCorners(v => !v)}>Rounded</button>
+          <button type="button" aria-pressed={hideUsername} onClick={() => setHideUsername(v => !v)}>Hide username</button>
+        </div>
+      </>}
+
       {!grid && tab === 1 && <div className="crop-controls">
-        <label>Zoom <input type="range" min={1} max={3} step={0.01} value={crop.zoom}
-          onChange={e => setCrop({ ...crop, zoom: Number(e.target.value) })} />{crop.zoom.toFixed(2)}x</label>
-        <button onClick={() => setCrop(initialCrop)}><Icon name="refresh" size={16} /> Reset</button>
+        <div className="editor-options">
+          <button type="button" aria-pressed={!crop.fillFrame && crop.zoom === 1}
+            onClick={() => setCrop({ ...initialCrop, fillFrame: false })}>Fit page</button>
+          <button type="button" aria-pressed={crop.fillFrame}
+            onClick={() => setCrop(c => ({ ...c, fillFrame: true, zoom: Math.max(c.zoom, 1.35) }))}>Fill crop</button>
+          <button type="button" onClick={() => setCrop(initialCrop)}>Reset crop</button>
+        </div>
+        <div className="zoom-bar">
+          <span>Zoom {crop.zoom.toFixed(2)}×</span>
+          <input type="range" min={1} max={2.5} step={0.05} value={crop.zoom} aria-label="Zoom"
+            onChange={e => setCrop({ ...crop, zoom: Number(e.target.value) })} />
+          <button type="button" className="step-pill" disabled={chapter <= 1}
+            onClick={() => setChapter(c => Math.max(1, c - 1))}>Earlier</button>
+          <button type="button" className="step-pill" disabled={chapter >= 12}
+            onClick={() => setChapter(c => Math.min(12, c + 1))}>Later</button>
+        </div>
+        <p className="crop-hint">Drag or pinch inside the artwork to frame a panel.</p>
       </div>}
-      {tab === 2 && text.map((value, i) => <label key={i} className="caption-field">
-        {(grid ? ['Title', 'Username'] : ['Title', 'Author', 'Episode'])[i]}
-        <input maxLength={i === 0 ? 32 : 28} value={value}
-          onChange={e => setText(text.map((entry, j) => i === j ? e.target.value : entry))} />
-      </label>)}
+
+      {!grid && tab === 2 && <div className="caption-controls">
+        <input className="studio-input" maxLength={80} placeholder="Optional quote or note…" aria-label="Optional quote or note"
+          value={quote} onChange={e => setQuote(e.target.value)} />
+        <div className="editor-options">
+          <button type="button" aria-pressed={hideChapter} onClick={() => setHideChapter(v => !v)}>Hide chapter #</button>
+        </div>
+      </div>}
+
       <div className="editor-actions">
-        <button disabled={!ready} onClick={() => output(false)}><Icon name="save" size={17} /> Save PNG</button>
-        <button className="solid" disabled={!ready} onClick={() => output(true)}>
-          <Icon name="share" size={17} /> {grid ? 'Share 3×3' : 'Share Print'}
+        <button type="button" disabled={!ready} onClick={() => output(false)}><Icon name="save" size={16} /> Save PNG</button>
+        <button type="button" className="solid" disabled={!ready} onClick={() => output(true)}>
+          <Icon name="share" size={16} /> {grid ? 'Share 3×3' : 'Share Print'}
         </button>
       </div>
     </div>

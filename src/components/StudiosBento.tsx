@@ -40,7 +40,7 @@ export function StudiosBento({ onOpen }: { onOpen: (index: number) => void }) {
                 </button>
               </div>
               <div className="studio-image">
-                <img src={image.src} alt={image.alt} loading="lazy" />
+                {image.src ? <img src={image.src} alt={image.alt} loading="lazy" /> : null}
               </div>
             </motion.article>
           ))}
